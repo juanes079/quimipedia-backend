@@ -61,6 +61,8 @@ model Pedido {
   notas           String?
   domicilio       Float        @default(0)
   estado          String       @default("Nuevo")
+  origen          String       @default("interno")
+  metodoPago      String?
   items           PedidoItem[]
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
@@ -73,6 +75,11 @@ model PedidoItem {
   precio   Float
   pedidoId Int
   pedido   Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+}
+
+model NumeroBloqueado {
+  telefono  String   @id
+  createdAt DateTime @default(now())
 }
 
 model Gasto {

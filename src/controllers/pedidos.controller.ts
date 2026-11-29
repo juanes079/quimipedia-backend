@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../lib/prisma';
+import { normalizarTelefono } from '../lib/telefono';
 
-export const ESTADOS = ['Nuevo', 'En preparación', 'En camino', 'Entregado', 'Cancelado'];
+export const ESTADOS = ['Por confirmar', 'Nuevo', 'En preparación', 'En camino', 'Entregado', 'Cancelado'];
 
 const texto = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const numero = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
@@ -59,6 +60,29 @@ export async function actualizarEstado(req: Request, res: Response, next: NextFu
     if (!existe) { res.status(404).json({ error: 'Pedido no encontrado' }); return; }
     const pedido = await prisma.pedido.update({ where: { id }, data: { estado }, include: { items: true } });
     res.json(pedido);
+  } catch (e) { next(e); }
+}
+
+export async function listarBloqueados(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const bloqueados = await prisma.numeroBloqueado.findMany({ orderBy: { createdAt: 'desc' } });
+    res.json(bloqueados.map(b => b.telefono));
+  } catch (e) { next(e); }
+}
+
+export async function bloquear(req: Request, res: Response, next: NextFunction) {
+  try {
+    const tel = normalizarTelefono(texto(req.body?.telefono));
+    if (tel.length < 7) { res.status(400).json({ error: 'teléfono no válido' }); return; }
+    await prisma.numeroBloqueado.upsert({ where: { telefono: tel }, create: { telefono: tel }, update: {} });
+    res.status(201).json({ telefono: tel });
+  } catch (e) { next(e); }
+}
+
+export async function desbloquear(req: Request, res: Response, next: NextFunction) {
+  try {
+    await prisma.numeroBloqueado.deleteMany({ where: { telefono: normalizarTelefono(String(req.params.telefono)) } });
+    res.status(204).send();
   } catch (e) { next(e); }
 }
 
