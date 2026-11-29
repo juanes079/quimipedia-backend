@@ -25,6 +25,7 @@ model Producto {
   color        String        @default("#3b82f6")
   stock        Float         @default(0)
   precioVenta  Float?
+  visibleEnPedidos Boolean   @default(true)
   ingredientes Ingrediente[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt

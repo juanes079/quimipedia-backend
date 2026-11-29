@@ -16,7 +16,7 @@ const texto = (v: unknown, max: number): string | null => {
 export async function listarProductos(_req: Request, res: Response, next: NextFunction) {
   try {
     const productos = await prisma.producto.findMany({
-      where: { precioVenta: { gt: 0 } },
+      where: { precioVenta: { gt: 0 }, visibleEnPedidos: true },
       select: { id: true, nombre: true, tipo: true, color: true, precioVenta: true },
       orderBy: { nombre: 'asc' },
     });
@@ -72,7 +72,7 @@ export async function crearPedido(req: Request, res: Response, next: NextFunctio
 
     // El precio sale de la base de datos, nunca del navegador.
     const ids = [...new Set(pedidos.map((i: any) => i.productoId))] as number[];
-    const productos = await prisma.producto.findMany({ where: { id: { in: ids }, precioVenta: { gt: 0 } } });
+    const productos = await prisma.producto.findMany({ where: { id: { in: ids }, precioVenta: { gt: 0 }, visibleEnPedidos: true } });
     if (productos.length !== ids.length) {
       res.status(400).json({ error: 'Algún producto ya no está disponible. Recarga la página.' }); return;
     }

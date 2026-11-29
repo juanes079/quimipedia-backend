@@ -78,6 +78,23 @@ export async function eliminar(req: Request, res: Response, next: NextFunction) 
   } catch (e) { next(e); }
 }
 
+// Ruta propia para no pasar por actualizar(), que reemplaza los ingredientes.
+export async function cambiarVisibilidad(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = Number(req.params.id);
+    const { visible } = req.body ?? {};
+    if (typeof visible !== 'boolean') { res.status(400).json({ error: 'visible debe ser true o false' }); return; }
+    const existe = await prisma.producto.findUnique({ where: { id } });
+    if (!existe) { res.status(404).json({ error: 'Producto no encontrado' }); return; }
+    const producto = await prisma.producto.update({
+      where: { id },
+      data: { visibleEnPedidos: visible },
+      include: { ingredientes: true },
+    });
+    res.json(producto);
+  } catch (e) { next(e); }
+}
+
 export async function actualizarStock(req: Request, res: Response, next: NextFunction) {
   try {
     const id = Number(req.params.id);
